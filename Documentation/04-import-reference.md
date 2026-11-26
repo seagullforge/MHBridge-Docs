@@ -635,7 +635,7 @@ levels and the question comes back. Dismissals are stored per project and per us
 
 | | |
 |---|---|
-| Unity | 2022.3 LTS minimum, reference version `2022.3.62f2`, tested through Unity 6.5 |
+| Unity | 2022.3 LTS minimum, reference version `2022.3.62f2`, tested through Unity 6.6 |
 | Unreal Engine | 5.8 or later, for the DCC export |
 | Render pipeline | HDRP or URP: 14.0.12 on Unity 2022.3, 17.x on Unity 6. See [What differs under URP](#what-differs-under-urp). |
 | Editor platforms | Windows, macOS, Linux |

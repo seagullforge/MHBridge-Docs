@@ -69,8 +69,9 @@ The samples contain no bundled MetaHuman character data; import your own charact
 | What you need | Version |
 |---|---|
 | Unreal Engine | 5.8 or later, with a MetaHuman in the project |
-| Unity | 2022.3 LTS minimum, reference version `2022.3.62f2`, tested through Unity 6.5 |
+| Unity | 2022.3 LTS minimum, reference version `2022.3.62f2`, tested through Unity 6.6 |
 | Render pipeline | HDRP or URP: 14.0.12 on Unity 2022.3, 17.x on Unity 6 |
+| Burst and Mathematics | `com.unity.burst` and `com.unity.mathematics`, which Package Manager installs with HDRP or URP |
 | Editor platforms | Windows, macOS, Linux |
 | Player platforms | PC (Windows, macOS, Linux), consoles* |
 

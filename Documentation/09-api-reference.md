@@ -57,6 +57,9 @@ page. The Cards Tool is the exception that needs nothing — a hair-cards mesh i
 mesh, so `MHCardsBuilder` touches no hair-package type and works in a project that has none of
 those packages.
 
+`MHBridge.Runtime` references `Unity.Burst` and `Unity.Mathematics`. Both the HDRP and the URP
+package depend on them, so a project with either render pipeline already has them.
+
 The namespace is `MHBridge` for everything in both runtime assemblies, and `MHBridge.Editor`
 with the sub-namespaces `.Import`, `.Build`, `.Validation`, `.Arkit`, `.Clothing`, `.Materials`,
 `.UnrealAnim`, and `.Hair` for the editor side. Demo code uses `MHBridge.Demo`.
@@ -82,6 +85,19 @@ Inside the node, stages run in ascending `PoseStageOrder`:
 | 200 | `MHFace` | Facial joints, blend shapes, wrinkle weights, pupil aperture. |
 | 300 | `MHHairLodHelper` | Per-groom LOD, quality, and card switching. |
 | 310 | `MHHairTopologyPin` | Nothing. It holds strand topology meshes alive. |
+
+`MHBody` and `MHFace` run every character of one order as a batch. Each one reads its inputs on
+the main thread and schedules its RigLogic evaluation and its bone writes as jobs. The node then
+waits once for all of them, and each stage finishes on the main thread: `MHFace` writes its blend
+shapes, wrinkle weights, and pupil aperture there. Several characters therefore evaluate in
+parallel on the job workers. The order of the table still holds: no stage starts before every
+stage with a lower order has finished, and the skeleton is final when your own stage runs.
+
+> [!NOTE]
+> Unity's job system writes the bones of one hierarchy root on one worker thread. To let
+> characters pose in parallel, keep each character a root object in the scene. Characters that
+> share a parent, such as a `Crowd` object, still pose correctly, but their bone writes run one
+> after another.
 
 Three consequences, which cover most of what you will want to do:
 
@@ -133,7 +149,7 @@ public sealed class MyAccessoryDriver : MHPoseStageBehaviour
 }
 ```
 
-Three rules, each with a reason:
+Three rules:
 
 - **Declare no `LateUpdate` of your own.** The base class uses it for the fallback and stamps
   the frame it ran, so a stage runs exactly once per frame on either path. A `LateUpdate` in
@@ -142,6 +158,10 @@ Three rules, each with a reason:
   registers and unregisters itself.
 - **Pick an order relative to the occupied ones**: 100, 150, 200, 300, and 310. Below 200 means
   "before the face evaluates"; above 310 means "after everything MHBridge does".
+
+Your stage runs on the main thread, one component at a time. A stage that shares an order with
+`MHBody` or `MHFace` lands at an arbitrary place among them and splits their batch, so give your
+stage an order of its own.
 
 ## Drive the face from code
 
@@ -282,6 +302,34 @@ That is exactly how `MHFaceClipDriver` owns the `head` bone: it reserves while *
 Rotation** or **Apply Head Translation** is on, and when you turn both off it puts the bone back at
 its captured neutral and releases it, so the body clip gets the head back.
 
+### Write blend shape weights yourself
+
+`MHFace` writes a corrective blend shape weight only when its value changes. A weight that stays
+the same from one frame to the next costs no call to `SetBlendShapeWeight`.
+
+As a result, a weight that your own script sets on one of the face renderers stays until the rig
+moves that weight again. After such a write, call `InvalidateBlendShapeCache()` to hand the
+weights back to the rig, and the next evaluation writes every one of them:
+
+```csharp
+using MHBridge;
+using UnityEngine;
+
+public sealed class BlendShapeOverride : MonoBehaviour
+{
+    [SerializeField] private MHFace face;
+    [SerializeField] private SkinnedMeshRenderer head;
+
+    // Holds one weight for a moment, then returns the face to the rig.
+    public void Hold(int blendShapeIndex, float weight) => head.SetBlendShapeWeight(blendShapeIndex, weight);
+
+    public void Release() => face.InvalidateBlendShapeCache();
+}
+```
+
+`EnsureInitialized()` resets the same cache, and so does the Animation window preview on every
+sample.
+
 ### Read the state
 
 | Member | On | What it reports |
@@ -304,7 +352,10 @@ pose phase do all three for you.
 importer lives in another assembly and has to reach them. They fill in the serialized fields an
 import produces. Call them only if you build a character from a DNA yourself, outside our
 importer — and in that case read `CharacterBuilder` first, because getting the parallel arrays
-wrong produces a character that half works.
+wrong produces a character that half works. Call `Configure` before the rig loads. `MHFace` and
+`MHBody` copy the bones into job buffers at load, so a later call takes effect on `MHFace` only
+after `ShutdownRig()` and a new `EnsureInitialized()`, and not at all on an `MHBody` that has
+already run `Awake`.
 
 `MHFace.SetEyeRenderers(Renderer[] left, Renderer[] right)` accepts one renderer per LOD
 for each eye. Eyeballs normally use `MeshRenderer`; the head and the lid-related parts use
@@ -438,13 +489,22 @@ The per-frame sequence is always the same: set controls, optionally call
 build; `LoadFromFile` reads a `.dna` from disk and is for editor code. Both return `null` on
 failure and put the reason in `MHRig.LastError`.
 
+`LoadShared` takes the same arguments as `LoadFromMemory` and returns a rig that owns only its
+rig instance. Every shared rig loaded from the same byte array uses one copy of the DNA and of the
+RigLogic evaluator, and the last rig to be disposed releases them. `MHFace` and `MHBody` load
+this way, so characters imported from the same DNA share their evaluation data, and
+evaluating them in parallel reads one copy from memory instead of one per character. Rigs share
+data only when they pass the same array instance, so after a re-import a new load gets the new
+data.
+
 Metadata comes off the same object: `LODCount`, `GuiControlCount`, `RawControlCount`,
 `JointCount`, `BlendShapeChannelCount`, `AnimatedMapCount`, and `JointOutputFloatCount`, the
 matching `*Name(int)` accessors, `JointParentIndex`, `GetNeutralJointRotation`,
 `GetNeutralJointValues`, and `TranslationScale`.
 
 To put joint output onto a `Transform`, call `MHConvert.ApplyJointLocal(bone, values, baseIndex,
-translationScale)`, which is what both the importer and the runtime use. DNA joints live in
+translationScale)`, which is what the importer uses. The runtime applies the same conversion
+inside its bone-writing jobs, and the two agree to float precision. DNA joints live in
 Maya's space — right-handed, Y up, centimetres, XYZ euler degrees — and the conversion to Unity
 is an X mirror. `MHConvert.EulerToUnity` and `MHConvert.EulerToDnaQuat` are the two halves of
 that if you need them on their own.
@@ -454,8 +514,9 @@ that if you need them on their own.
 >
 > - **`Dispose` is mandatory.** These are native allocations and the garbage collector will not
 >   free them. A `using` statement is the shortest correct form.
-> - **`MHRig` is not thread-safe.** A rig instance holds per-character state. One instance per
->   character, driven from one thread.
+> - **One `MHRig` is driven from one thread at a time.** A rig instance holds per-character
+>   state. Two different rigs can evaluate on two threads at once, including two shared rigs
+>   from the same DNA. Loading and disposing a shared rig happens on the main thread.
 > - **Do not write into a rig an `MHFace` owns.** The mirror push overwrites it. See
 >   [The raw control mirror](#the-raw-control-mirror).
 
@@ -699,7 +760,7 @@ Everything public, by assembly.
 | `MHBridgeNative` | The raw P/Invoke layer. Prefer `MHRig`. |
 | `MHConvert` | DNA to Unity coordinate conversion, including `ApplyJointLocal`. |
 | `MHLodVisibility` | The visibility gate helpers. [Follow LOD and visibility](#follow-lod-and-visibility) |
-| `DnaBinaryAsset` | The DNA bytes as a sub-asset. `Bytes` is what `MHRig.LoadFromMemory` takes. |
+| `DnaBinaryAsset` | The DNA bytes as a sub-asset. `Bytes` is what `MHRig.LoadFromMemory` and `MHRig.LoadShared` take. |
 | `MHArkitDefaultMapping`, `ArkitMappingAsset`, `ArkitTake` | [ARKit mapping and take data](#arkit-mapping-and-take-data) |
 | `FaceBoardAsset`, `FaceBoardState`, `FaceBoardStates`, `FaceBoardPose`, `FaceBoardElement`, `FaceBoardPanel` | [The Face Board from code](#the-face-board-from-code) |
 | `FileDialogs` | Open and save file dialogs in the editor and in a Windows build. [The Face Board from code](#the-face-board-from-code) |

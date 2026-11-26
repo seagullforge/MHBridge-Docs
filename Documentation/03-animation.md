@@ -14,6 +14,7 @@ correctives, facial joints, and wrinkle weights while the clips play.
 - [Choose your tier: Generic or Humanoid](#choose-your-tier-generic-or-humanoid)
 - [Part A — the Unreal path](#part-a--the-unreal-path)
 - [Part B — the ARKit path](#part-b--the-arkit-path)
+- [Preview in Edit mode](#preview-in-edit-mode)
 - [How animation reaches the rig](#how-animation-reaches-the-rig)
 - [Troubleshooting](#troubleshooting)
 - [For programmers](#for-programmers)
@@ -657,6 +658,25 @@ Two toolbar buttons matter:
 
 > [!CAUTION]
 > A mapping asset is all or nothing, not a patch on top of the built-in table.
+
+## Preview in Edit mode
+
+The **Animation** window and the **Timeline** window both preview a clip through the rig in
+Edit mode, without Play mode. The preview uses the same evaluation as Play mode: the body
+correctives, the bone translation setting of `MHBody`, the face, and the head motion options
+of `MHFaceClipDriver`. A clip that animates only the face leaves the body in its scene pose,
+and a clip that animates only the body leaves the face neutral. When the preview stops, the
+character returns to the pose it had before the preview.
+
+The preview needs the components in the place the importer puts them: `Animator`, `MHBody`,
+`MHFace`, and `MHFaceClipDriver` all on the character's root GameObject. Unity looks for the
+preview only on the GameObject that holds the `Animator`. If you assemble a character by hand
+and put a component on another GameObject, that component does not take part in the preview,
+although Play mode still works.
+
+> [!NOTE]
+> While Timeline plays in Edit mode, the Game view can show a frame without body correctives.
+> The Scene view always shows the full result. Check the final look in Play mode.
 
 ## How animation reaches the rig
 

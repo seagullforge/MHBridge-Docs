@@ -28,7 +28,7 @@ you supply your own DCC export.
 | Requirement | Version or setting |
 |---|---|
 | Unreal Engine | 5.8 or later, with your MetaHuman ready for DCC export |
-| Unity | 2022.3 LTS or later, tested through Unity 6.5 |
+| Unity | 2022.3 LTS or later, tested through Unity 6.6 |
 | Render pipeline | HDRP or URP: version 14 on Unity 2022.3, version 17 on Unity 6 |
 | Editor platforms | Windows, macOS, Linux |
 | Player platforms | PC (Windows, macOS, Linux), consoles* |
