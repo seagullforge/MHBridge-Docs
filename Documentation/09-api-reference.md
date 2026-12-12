@@ -406,6 +406,7 @@ not own.
 | `applyCorrectives` | `true` | The master switch. Turning it off releases the corrective joints to neutral once, rather than leaving them stuck at the last pose. |
 | `maxCorrectiveLod` | `2` | Past this level the Animator's pose alone is used. The body carries four levels. |
 | `ignoreClipBoneTranslations` | `true` | Pins every bone to its bind local position each frame. The `root` and `pelvis` bones keep the clip's translation, so locomotion still works. |
+| `scalePelvisToLegLength` | `true` | Scales the clip's `pelvis` translation by the ratio of the character's leg length to the clip's, which keeps the feet at ground level. Applies only while `ignoreClipBoneTranslations` is on. See [Pelvis height and foot contact](03-animation.md#pelvis-height-and-foot-contact). |
 | `IsInitialized`, `LOD`, `ActiveLod`, `LODCount` | | The same four read-only members as on `MHFace`, over the body's four levels. |
 
 Turn `ignoreClipBoneTranslations` off in two cases: the clip carries deliberate bone translation,

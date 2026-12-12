@@ -120,6 +120,7 @@ For root motion, retargeted proportions, and Avatar import, see [Animation troub
 | Symptom | Cause | Fix |
 |---|---|---|
 | Deliberate bone translation disappeared, such as IK limb stretch | **Ignore Clip Bone Translations** (`MHBody.ignoreClipBoneTranslations`) pins bone positions except `root` and `pelvis` to their bind values | Turn **Ignore Clip Bone Translations** off, and read what it costs in [Bone translations from a retargeted clip](03-animation.md#bone-translations-from-a-retargeted-clip). |
+| The feet float above the ground or sink into it | The clip was retargeted from a skeleton with different leg lengths, and **Scale Pelvis To Leg Length** (`MHBody.scalePelvisToLegLength`) is off | Turn **Scale Pelvis To Leg Length** on. If the clip has no bone position curves, retarget it onto your own character's skeleton. See [Pelvis height and foot contact](03-animation.md#pelvis-height-and-foot-contact). |
 | A single joint is inverted | Quaternion keys with a negative `w` break the pose deltas | Already canonicalised in `MHBody`. If you still see it, report it. |
 | `[MHBody] no pose-driver bones resolved — correctives will do nothing.` | The skeleton does not match the body DNA: renamed or missing bones | Re-import, and check the hierarchy. |
 | The character collapses, or the belt drops to the origin, after **Copy From Other Avatar** | `HumanDescription.m_GlobalScale` came out as zero on a script-built avatar | Fixed in the builder. Re-import the character. |
