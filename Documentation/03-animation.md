@@ -14,6 +14,7 @@ correctives, facial joints, and wrinkle weights while the clips play.
 - [Choose your tier: Generic or Humanoid](#choose-your-tier-generic-or-humanoid)
 - [Part A — the Unreal path](#part-a--the-unreal-path)
 - [Part B — the ARKit path](#part-b--the-arkit-path)
+- [Lip sync](#lip-sync)
 - [Preview in Edit mode](#preview-in-edit-mode)
 - [How animation reaches the rig](#how-animation-reaches-the-rig)
 - [Troubleshooting](#troubleshooting)
@@ -682,6 +683,11 @@ Two toolbar buttons matter:
 > [!CAUTION]
 > A mapping asset is all or nothing, not a patch on top of the built-in table.
 
+## Lip sync
+
+To make the mouth follow speech from a recording, a microphone, or your own code, see
+[Lip sync](13-lip-sync.md). The speech blends over the facial clips from this page.
+
 ## Preview in Edit mode
 
 The **Animation** window and the **Timeline** window both preview a clip through the rig in
@@ -710,7 +716,8 @@ Four things write to the character's skeleton every frame, in a fixed order:
 The `Animator` component poses the skeleton from the clips. `MHBody` reads that pose and
 adds the body correctives on top of it. `MHFaceClipDriver` reads the facial curves the clip
 wrote into its own fields and pushes them into the face rig as raw controls. `MHFace`
-evaluates the face and writes the facial joints, blend shapes, and wrinkle weights. A later
+evaluates the face and writes the facial joints, blend shapes, and wrinkle weights. When a
+character has an `MHLipSyncDriver`, it runs at 170, between the clip driver and the face. A later
 stage owns what an earlier stage produced, which is the answer to every "who overwrites
 whom" question on this page.
 

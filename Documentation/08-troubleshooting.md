@@ -106,6 +106,7 @@ For iris boundaries, inverted eye normals, and pupil animation, see [Visual prob
 ## Face animation
 
 For facial FBX import, Face Board ownership, and ARKit head motion, see [Animation troubleshooting](03-animation.md#troubleshooting).
+For a mouth that doesn't follow speech, see [Lip sync troubleshooting](13-lip-sync.md#troubleshooting).
 
 | Symptom | Cause | Fix |
 |---|---|---|

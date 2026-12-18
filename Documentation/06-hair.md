@@ -50,7 +50,7 @@ that controls the strand-to-cards swap. All cards groups under one profile switc
 
 | What | Where it comes from | What needs it |
 |---|---|---|
-| `com.unity.demoteam.hair` 0.19.0-preview.2 or later | MHBridge fork, git URL | Strand grooms. Without it the Hair Tool draws a setup page instead of itself. |
+| `com.unity.demoteam.hair` 0.19.0-preview.3 or later | MHBridge fork, git URL | Strand grooms. Without it the Hair Tool draws a setup page instead of itself. |
 | `com.unity.formats.alembic` 2.2.2 or later | Unity registry | Reading the `.abc` grooms. |
 | `HairStrands` and `AlembicImporter` | Built-in Unreal plugins | Grooms in Unreal. |
 | SimpleGroomExporter | Third-party Unreal plugin, free, installed separately | Exporting an `.abc` that carries strand width and root UVs. Any file that already carries them works too. |
@@ -851,7 +851,7 @@ The mask does not update itself. After you re-import a groom or change its setti
 
 | Symptom | Cause and fix |
 |---|---|
-| The Hair Tool shows a page of packages instead of the tool | The hair or the Alembic package is missing. Add it in Package Manager as described in [Install the Unity packages](#install-the-unity-packages), wait for the recompile, and reopen the window. |
+| The Hair Tool shows a page of packages instead of the tool | The hair or the Alembic package is missing, or older than the version the row lists, which marks it **update required**. Add it in Package Manager as described in [Install the Unity packages](#install-the-unity-packages). For a hair package that is already installed, add the copied URL again: the **Update** button in Package Manager does not move a git package to a newer tag. Wait for the recompile, and the tool opens. |
 | **Add package from git URL** fails with a git error | Package Manager needs a `git` client of its own to resolve a git URL. Install Git, restart Unity, or take the package as a folder — see [Install a package without git](#install-a-package-without-git). |
 | The tool opens on `No usable hair profiles were found` | The groom assets of the active render pipeline are not unpacked. Click the **Unpack GroomAdditional_…** button. |
 | A groom came in on the wrong profile — eyebrows treated as scalp hair, for example | The `.abc` file name carries none of the keywords, so the fallback profile was used. Rename the file, add the keyword to the profile you want, or assign the profile by hand in the entry. |
