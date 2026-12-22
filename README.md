@@ -20,6 +20,7 @@ when you need it. Hair and Clothing are independent workflows.
 | Import my first character | [Import a MetaHuman into Unity](Documentation/01-quick-start.md) |
 | Pose a face by hand | [Face Board](Documentation/02-face-board.md) |
 | Test animation or the included CSV | [Animation](Documentation/03-animation.md) |
+| Make my character speak | [Lip sync](Documentation/13-lip-sync.md) |
 | Extract assets, reimport, or change LODs | [Import reference](Documentation/04-import-reference.md) |
 | Tune materials | [Materials](Documentation/05-materials.md) |
 | Use URP, or change the render pipeline | [Render pipelines and material sets](Documentation/04-import-reference.md#render-pipelines-and-material-sets) |
@@ -57,6 +58,8 @@ The samples contain no bundled MetaHuman character data; import your own charact
 - **Animation.** Facial takes and body clips from Unreal, and ARKit takes from Live Link Face,
   all arrive as ordinary `AnimationClip` assets. State machines, blend trees, avatar masks, and
   Timeline work as usual.
+- **Lip sync.** The output of a lip sync tool, or viseme and ARKit weights from your own code, drives
+  the mouth and blends over the facial animation.
 - **Face Board.** The facial control board, rebuilt as a Unity panel that drives the face in the
   Scene view without a clip or Play mode.
 - **Clothing.** The Outfit Tool binds an outfit to the character's skeleton and removes the skin

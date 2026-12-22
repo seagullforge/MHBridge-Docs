@@ -14,6 +14,7 @@ correctives, facial joints, and wrinkle weights while the clips play.
 - [Choose your tier: Generic or Humanoid](#choose-your-tier-generic-or-humanoid)
 - [Part A — the Unreal path](#part-a--the-unreal-path)
 - [Part B — the ARKit path](#part-b--the-arkit-path)
+- [Lip sync](#lip-sync)
 - [Preview in Edit mode](#preview-in-edit-mode)
 - [How animation reaches the rig](#how-animation-reaches-the-rig)
 - [Troubleshooting](#troubleshooting)
@@ -212,15 +213,16 @@ them to the body RigLogic as pose deltas, and applies the resulting corrective a
 output to the roughly 290 joints the Humanoid rig does not own. Those are the joints that
 make a shoulder or a knee bend like a MetaHuman rather than like a mannequin.
 
-![The MHBody inspector in Play mode, showing the Rig active banner and the three options](images/03-animation/09-unity-mhbody-inspector.png)
+![The MHBody inspector in Play mode, showing the Rig active banner and the component options](images/03-animation/09-unity-mhbody-inspector.png)
 
-The inspector shows the live rig status and the counts the importer wired up, above three
+The inspector shows the live rig status and the counts the importer wired up, above these
 options:
 
 | Field | Default | What it does |
 |---|---|---|
 | **Apply Correctives** | on | The master switch for the corrective layer. |
 | **Ignore Clip Bone Translations** | on | See [Bone translations from a retargeted clip](#bone-translations-from-a-retargeted-clip). |
+| **Scale Pelvis To Leg Length** | on | Keeps the feet at ground level when the clip comes from a skeleton with different leg lengths. Visible only while **Ignore Clip Bone Translations** is on. See [Pelvis height and foot contact](#pelvis-height-and-foot-contact). |
 | **Max Corrective Lod** | `2`, range 0 to 3 | Past this LOD the corrective joints are released to neutral and the Animator's pose alone is used. The body carries four LOD levels. |
 
 #### Bone translations from a retargeted clip
@@ -250,6 +252,28 @@ still works.
 match.
 
 ![A side by side comparison of a creased elbow with the option off and a clean elbow with it on](images/03-animation/10-unity-elbow-accordion.png)
+
+#### Pelvis height and foot contact
+
+**Ignore Clip Bone Translations** gives the legs your character's own length, but the `pelvis`
+bone keeps the height from the clip. If the source skeleton has longer legs, the feet float above
+the ground. If it has shorter legs, the feet sink into it.
+
+**Scale Pelvis To Leg Length** corrects this. Each frame, `MHBody` multiplies the pelvis
+translation by the ratio of your character's leg length to the leg length in the clip. The ratio
+doesn't depend on the pose, so jumps and clips where the character lies down or gets up keep their
+motion.
+
+Before you rely on the option, note its limits:
+
+- It isn't foot IK. The feet can still be a centimeter or two off the ground.
+- It scales the whole pelvis translation, so a clip that travels on the `pelvis` bone covers a
+  proportionally different distance. The `root` bone is unchanged.
+- It reads the source leg length from the clip's bone position curves. A clip without these curves
+  plays unchanged.
+
+Turn the option off when the pelvis has to follow the clip exactly, for example to match a
+position that you authored in the scene.
 
 ### Facial takes
 
@@ -659,6 +683,11 @@ Two toolbar buttons matter:
 > [!CAUTION]
 > A mapping asset is all or nothing, not a patch on top of the built-in table.
 
+## Lip sync
+
+To make the mouth follow speech from a recording, a microphone, or your own code, see
+[Lip sync](13-lip-sync.md). The speech blends over the facial clips from this page.
+
 ## Preview in Edit mode
 
 The **Animation** window and the **Timeline** window both preview a clip through the rig in
@@ -687,7 +716,8 @@ Four things write to the character's skeleton every frame, in a fixed order:
 The `Animator` component poses the skeleton from the clips. `MHBody` reads that pose and
 adds the body correctives on top of it. `MHFaceClipDriver` reads the facial curves the clip
 wrote into its own fields and pushes them into the face rig as raw controls. `MHFace`
-evaluates the face and writes the facial joints, blend shapes, and wrinkle weights. A later
+evaluates the face and writes the facial joints, blend shapes, and wrinkle weights. When a
+character has an `MHLipSyncDriver`, it runs at 170, between the clip driver and the face. A later
 stage owns what an earlier stage produced, which is the answer to every "who overwrites
 whom" question on this page.
 

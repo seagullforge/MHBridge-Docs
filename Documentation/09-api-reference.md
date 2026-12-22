@@ -27,6 +27,7 @@ package, so if your case really needs one of them, widening the modifier yoursel
 - [Where MHBridge runs in your frame](#where-mhbridge-runs-in-your-frame)
 - [Write your own pose stage](#write-your-own-pose-stage)
 - [Drive the face from code](#drive-the-face-from-code)
+- [Lip sync from code](#lip-sync-from-code)
 - [Play facial animation as an ordinary clip](#play-facial-animation-as-an-ordinary-clip)
 - [Body correctives over the Animator](#body-correctives-over-the-animator)
 - [Follow LOD and visibility](#follow-lod-and-visibility)
@@ -61,7 +62,7 @@ those packages.
 package depend on them, so a project with either render pipeline already has them.
 
 The namespace is `MHBridge` for everything in both runtime assemblies, and `MHBridge.Editor`
-with the sub-namespaces `.Import`, `.Build`, `.Validation`, `.Arkit`, `.Clothing`, `.Materials`,
+with the sub-namespaces `.Import`, `.Build`, `.Validation`, `.Arkit`, `.LipSync`, `.Clothing`, `.Materials`,
 `.UnrealAnim`, and `.Hair` for the editor side. Demo code uses `MHBridge.Demo`.
 
 ## Where MHBridge runs in your frame
@@ -82,6 +83,7 @@ Inside the node, stages run in ascending `PoseStageOrder`:
 |---|---|---|
 | 100 | `MHBody` | Corrective and twist joints, on top of the Animator's pose. |
 | 150 | `MHFaceClipDriver` | The clip's 251 control fields, as raw controls, plus head motion on the `head` bone. |
+| 170 | `MHLipSyncDriver` | Lip sync, blended over the raw controls. Present only on a character with lip sync. |
 | 200 | `MHFace` | Facial joints, blend shapes, wrinkle weights, pupil aperture. |
 | 300 | `MHHairLodHelper` | Per-groom LOD, quality, and card switching. |
 | 310 | `MHHairTopologyPin` | Nothing. It holds strand topology meshes alive. |
@@ -156,7 +158,7 @@ Three rules:
   your subclass hides the base one and loses the fallback.
 - **Call `base.OnEnable()` and `base.OnDisable()`** if you override them. That is where a stage
   registers and unregisters itself.
-- **Pick an order relative to the occupied ones**: 100, 150, 200, 300, and 310. Below 200 means
+- **Pick an order relative to the occupied ones**: 100, 150, 170, 200, 300, and 310. Below 200 means
   "before the face evaluates"; above 310 means "after everything MHBridge does".
 
 Your stage runs on the main thread, one component at a time. A stage that shares an order with
@@ -176,7 +178,7 @@ that straight first; the rest is mechanical.
 | How many | `GuiControlCount` | `RawControlCount` |
 | Names | `GetGuiName(int)` | `GetRawControlName(int)` |
 | Index from a name | `IndexOfGuiControl(string)` | `IndexOfRawControl(string)` |
-| Read and write | `GetGui(int)`, `SetGui(int, float)` | `SetRawControl(int, float)` |
+| Read and write | `GetGui(int)`, `SetGui(int, float)` | `GetRawControl(int)`, `SetRawControl(int, float)` |
 | Clear | `ResetGui()` | `ResetRawControls()` |
 | How they reach the rig | Mapped onto raw controls on every evaluation. | Pushed straight in, the whole set in one call. |
 | What they need | `enableGuiControls` set to `true`. | Nothing, but an enabled GUI set overwrites every raw control it maps to. |
@@ -369,6 +371,58 @@ through a `MaterialPropertyBlock` to all LOD renderers of the eye. Missing or ze
 channels produce the authored neutral. See [Pupil](05-materials.md#pupil) for
 material limits and appearance tuning.
 
+## Lip sync from code
+
+`MHLipSyncDriver` is a pose stage at order 170. It takes viseme or ARKit weights and blends them over
+the raw controls that the clip driver wrote in the same frame. Add it in the editor with
+**Add Lip Sync** on the `MHFace` inspector, or from code with `AddComponent`. For the setup in the
+editor, see [Lip sync](13-lip-sync.md). The component needs the
+`MHFace` component on the same GameObject, and it needs no proxy when you feed it from code:
+
+```csharp
+using MHBridge;
+using UnityEngine;
+
+public sealed class SpeechWeights : MonoBehaviour
+{
+    [SerializeField] private MHLipSyncDriver driver;
+
+    // Call this for every viseme event of your text-to-speech service.
+    public void OnViseme(MHViseme viseme)
+    {
+        driver.ResetInputs();
+        driver.SetViseme(viseme, 1f);
+    }
+
+    public void OnSpeechEnded() => driver.ResetInputs();
+}
+```
+
+| Member | What it does |
+|---|---|
+| `SetViseme(MHViseme, float)` | Sets one of the 15 visemes, from 0 to 1. |
+| `SetViseme(string, float)` | Sets a pose by name, and returns `false` when the mapping has no such pose. The name is case-insensitive, and the `viseme_` prefix is optional. Every spelling of a viseme, such as `A`, `aa`, and `viseme_aa`, sets the same weight. |
+| `SetArkit(string, float)` | Sets one ARKit shape, and returns `false` when the mapping has no such shape. |
+| `ResetInputs()` | Sets every weight that code set back to zero. |
+| `GetViseme(string)` | Gets the weight that code set, under any spelling of the viseme. |
+| `SpeechActivity` | Gets how much the character speaks in the current frame, from 0 to 1. |
+| `ApplyImmediate()` | Applies the weights without smoothing, for an editor preview of your own. Call `MHFace.Evaluate` after it. |
+
+A weight holds until the next call, so set a viseme back to zero when its sound ends.
+If no facial clip plays and your code sets raw controls with `MHFace.SetRawControl`, set them
+every frame while the lip sync runs. A value that you set only once can return to its earlier
+value when the speech ends.
+Two rules of the blend are worth knowing:
+
+- **Closed lips win.** While PP is active, the controls that hold the lips apart fade out, including
+  the ones from the clip.
+- **The GUI controls win over everything.** While `MHFace.enableGuiControls` is on, the lip sync
+  doesn't reach the face.
+
+`MHVisemeMappingAsset` replaces the built-in poses of `MHVisemeDefaultMapping`. After you change its
+`poses` from code, call `RebuildLookup`. The same holds for the `shapes` of an `ArkitMappingAsset`.
+In both cases, the driver picks up the change in the next frame.
+
 ## Play facial animation as an ordinary clip
 
 `MHFaceClipDriver` is the component an `AnimationClip` binds to. It carries 251 public float
@@ -406,6 +460,7 @@ not own.
 | `applyCorrectives` | `true` | The master switch. Turning it off releases the corrective joints to neutral once, rather than leaving them stuck at the last pose. |
 | `maxCorrectiveLod` | `2` | Past this level the Animator's pose alone is used. The body carries four levels. |
 | `ignoreClipBoneTranslations` | `true` | Pins every bone to its bind local position each frame. The `root` and `pelvis` bones keep the clip's translation, so locomotion still works. |
+| `scalePelvisToLegLength` | `true` | Scales the clip's `pelvis` translation by the ratio of the character's leg length to the clip's, which keeps the feet at ground level. Applies only while `ignoreClipBoneTranslations` is on. See [Pelvis height and foot contact](03-animation.md#pelvis-height-and-foot-contact). |
 | `IsInitialized`, `LOD`, `ActiveLod`, `LODCount` | | The same four read-only members as on `MHFace`, over the body's four levels. |
 
 Turn `ignoreClipBoneTranslations` off in two cases: the clip carries deliberate bone translation,
@@ -761,6 +816,7 @@ Everything public, by assembly.
 | `MHConvert` | DNA to Unity coordinate conversion, including `ApplyJointLocal`. |
 | `MHLodVisibility` | The visibility gate helpers. [Follow LOD and visibility](#follow-lod-and-visibility) |
 | `DnaBinaryAsset` | The DNA bytes as a sub-asset. `Bytes` is what `MHRig.LoadFromMemory` and `MHRig.LoadShared` take. |
+| `MHLipSyncDriver`, `MHViseme`, `MHVisemeDefaultMapping`, `MHVisemeMappingAsset` | [Lip sync from code](#lip-sync-from-code) |
 | `MHArkitDefaultMapping`, `ArkitMappingAsset`, `ArkitTake` | [ARKit mapping and take data](#arkit-mapping-and-take-data) |
 | `FaceBoardAsset`, `FaceBoardState`, `FaceBoardStates`, `FaceBoardPose`, `FaceBoardElement`, `FaceBoardPanel` | [The Face Board from code](#the-face-board-from-code) |
 | `FileDialogs` | Open and save file dialogs in the editor and in a Windows build. [The Face Board from code](#the-face-board-from-code) |
@@ -784,6 +840,7 @@ Everything public, by assembly.
 | `MHMaterialPart`, `MHMaterialParts` | `.Editor.Materials` | The nine material slots and their texture maps. |
 | `MHBodyBoneNames` | `.Editor.UnrealAnim` | Canonical body bone spellings. |
 | `ArkitCsvReader`, `ArkitClipBaker` | `.Editor.Arkit` | CSV to take to clip. |
+| `MHLipSyncSetup` | `.Editor.LipSync` | Adds the lip sync driver and the proxy to a character: `AddTo(MHFace)`. |
 | `MHValidator`, `MHValidationIssue`, `IMHValidationCheck`, `MHIssueSeverity`, `MHIssueFix`, `MHValidatorWindow` | `.Editor.Validation` | [Extend Validate Setup with a check of your own](#extend-validate-setup-with-a-check-of-your-own) |
 | `ClothingAttacher`, `AttachReport`, `RendererAttachResult`, `HiddenFaceCuller`, `CullResult`, `MaskBlender`, `BodyCullRecord`, `OutfitToolWindow` | `.Editor.Clothing` | The Outfit Tool. [For programmers](07-clothing.md#for-programmers) |
 | `FaceBoardWindow` | `.Editor` | The editor board window: `Open(MHFace)`, `AssetPath`, `BoardAssetExists`. |

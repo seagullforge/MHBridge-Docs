@@ -121,6 +121,9 @@ The package ships ready-made poses in `Assets/MHBridge/Demo/Anims/FaceboardState
 `Happy`, `Laugh`, `Offended`, `Sad`, `Scream`, and `Surprising`. Load one to see what the board can
 do, or as a starting point for a pose of your own.
 
+A saved pose can also become the mouth pose of a sound. See
+[Change the pose of a viseme](13-lip-sync.md#change-the-pose-of-a-viseme).
+
 ![The Face Board with the Load Pose file dialog open on the FaceboardStates folder](images/02-face-board/10-save-load-pose.png)
 
 ## Live Drive

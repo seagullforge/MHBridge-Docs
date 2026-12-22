@@ -7,7 +7,28 @@ your version and the new one, oldest first.
 
 ## On this page
 
+- [Migrate to 1.3.0](#migrate-to-130)
 - [Migrate to 1.1.0](#migrate-to-110)
+
+## Migrate to 1.3.0
+
+Version 1.3.0 requires `com.unity.demoteam.hair` 0.19.0-preview.3. That release fixes
+skin-attached grooms in player builds on Unity 6.4 and later. With an earlier version installed,
+the Hair Tool shows the package page instead of the tool. Grooms that are already on your
+characters keep working, and you don't need to import them again.
+
+If `com.unity.demoteam.hair` is not in your project, import the new MHBridge package. Nothing else
+changes.
+
+To update the hair package, follow these steps:
+
+1. Import the new MHBridge package, and wait for Unity to finish importing and compiling.
+2. Select **Tools > MHBridge > Hair > Hair Tool**. The **Demo Team Hair System** row reads
+   **update required** and shows the URL of the release that MHBridge is tested against.
+3. On that row, click **Copy**.
+4. Select **Window > Package Manager**, and then select **+ > Add package from git URL**.
+5. Paste the URL, and click **Add**. Package Manager replaces the installed version.
+6. Wait for the recompile to finish. The Hair Tool opens on the tool itself.
 
 ## Migrate to 1.1.0
 
